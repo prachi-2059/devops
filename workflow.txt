@@ -1,0 +1,1 @@
+This project demonstrates Git push and pull operations using VMware Ubuntu.

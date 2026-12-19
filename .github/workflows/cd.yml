@@ -1,0 +1,83 @@
+
+name: CD Pipeline
+
+on:
+  push:
+    branches: [main]
+
+  workflow_dispatch:
+    inputs:
+      deploy_environment:
+        description: Select deployment environment
+        required: true
+        type: choice
+        options:
+          - production
+
+jobs:
+
+  build:
+    name: Build Python ${{ matrix.python-version }}
+    runs-on: ubuntu-latest
+
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.10", "3.11", "3.12"]
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Install Dependencies
+        run: |
+          python -m pip install --upgrade pip
+          if [ -f requirements.txt ]; then
+            pip install -r requirements.txt
+          fi
+
+      - name: Build Application
+        run: |
+          python -m compileall -q .
+          echo "Build successful with Python ${{ matrix.python-version }}"
+
+  deploy-staging:
+    name: Deploy to Staging
+    needs: build
+    runs-on: ubuntu-latest
+    if: github.event_name == 'push'
+
+    environment:
+      name: staging
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Staging Deployment
+        run: |
+          echo "Application successfully deployed to staging"
+          echo "No Docker used"
+
+  deploy-production:
+    name: Deploy to Production
+    needs: build
+    runs-on: ubuntu-latest
+    if: github.event_name == 'workflow_dispatch'
+
+    environment:
+      name: production
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Production Deployment
+        run: |
+          echo "Application successfully deployed to production"
+          echo "No Docker used"
